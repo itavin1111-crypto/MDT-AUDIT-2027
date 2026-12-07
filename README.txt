@@ -5,7 +5,7 @@ Struktur (jangan diubah):
   netlify.toml
   public/index.html
   netlify/functions/api.mjs   <- backend + database (Netlify Blobs, gratis, bawaan Netlify)
-Tanpa password aplikasi: siapa pun yang bisa membuka situs langsung masuk.
+Password: TIDAK ADA (siapa pun yang punya link bisa melihat & mengubah data)
 
 CARA DEPLOY (via GitHub, paling mudah):
 1. Daftar github.com -> New repository (mis. "mdt-tracker") -> Create.
@@ -13,6 +13,9 @@ CARA DEPLOY (via GitHub, paling mudah):
    (package.json, netlify.toml, folder public, folder netlify), lalu Commit.
 3. Daftar app.netlify.com (login dengan GitHub) -> Add new site -> Import an existing project
    -> GitHub -> pilih repo -> Deploy (pengaturan terbaca otomatis dari netlify.toml).
-4. Tunggu status "Published", lalu buka link .netlify.app.
+4. Tunggu status "Published", buka link .netlify.app, langsung terbuka tanpa password.
 5. Import data lama: download CSV tab ACTIVE_NEW FORMAT, klik "Import CSV" di web.
 
+MENGUNCI DENGAN PASSWORD (opsional): Netlify > Site configuration > Environment variables >
+  tambah APP_PASSWORD = kadalgurun (atau lainnya), lalu Deploys > Trigger deploy.
+  Layar login akan muncul otomatis.

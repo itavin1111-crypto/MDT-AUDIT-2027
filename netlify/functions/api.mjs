@@ -1,6 +1,10 @@
 // Backend + database (Netlify Functions + Netlify Blobs) - tanpa server/DB eksternal
 import { getStore } from "@netlify/blobs";
 
+// TANPA PASSWORD secara bawaan. Untuk mengunci, isi APP_PASSWORD di
+// Netlify > Site configuration > Environment variables, lalu deploy ulang.
+const PASSWORD = process.env.APP_PASSWORD || "";
+
 const json = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const str = (v, n = 500) => String(v ?? "").trim().slice(0, n);
@@ -15,6 +19,7 @@ export default async (req) => {
   if (req.method !== "POST") return json({ error: "Gunakan POST" }, 405);
   let b;
   try { b = await req.json(); } catch { return json({ error: "Request tidak valid" }, 400); }
+  if (PASSWORD && b.pw !== PASSWORD) { await new Promise((r) => setTimeout(r, 500)); return json({ error: "Password salah" }, 401); }
 
   const store = getStore({ name: "mdt", consistency: "strong" });
   const db = (await store.get("db", { type: "json" })) || { next: 1, rows: [] };
