@@ -30,11 +30,9 @@ dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);colo
 .f{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mu)}.f .w{grid-column:1/-1}
 .ck{display:flex;flex-wrap:wrap;gap:10px;grid-column:1/-1}.ck label{flex-direction:row;align-items:center;color:var(--tx);gap:6px}
 .empty{padding:30px;color:var(--mu)}#st{font-size:12px;color:var(--mu)}
-#ld{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9}#ld div{text-align:center}
 </style></head><body>
 <!-- ====== KONFIGURASI: tempel Project URL & anon key dari Supabase di sini ====== -->
 <script></script>
-<div id="ld" hidden><div><h2>🔐 Masukkan password</h2><input type="password" id="pw" placeholder="Password"> <button class="p" id="lg">Masuk</button><p id="le" style="color:var(--bad)"></p></div></div>
 <header><h1>🚔 LSSD MDT Audit Tracker<small id="st">Memuat…</small></h1>
 <div class="tools" style="margin:0"><button id="rf">🔄</button><button id="th">🌓</button><button id="im">⬆ Import CSV</button><input type="file" id="fi" accept=".csv" hidden><button id="ex">⬇ CSV</button><button class="p" id="add">+ Tambah MDT</button></div></header>
 <div class="wrap">
@@ -61,21 +59,20 @@ dialog{border:1px solid var(--bd);border-radius:16px;background:var(--card);colo
 const K=[['e','Unit Responding'],['f','Charge List'],['g','Narrative'],['h','Processed Suspect'],['cr','Criminals'],['j','Evidence/Photo']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let rows=[],editRow=null,tok=localStorage.getItem('mdt_tok')||'',busy=false;
+let rows=[],editRow=null,busy=false;localStorage.removeItem('mdt_tok');
 $('cks').innerHTML=K.map(([k,l])=>`<label><input type="checkbox" id="k_${k}">${l}</label>`).join('');
 $('th').onclick=()=>{const r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=(r.dataset.theme||(d?'dark':'light'))==='dark'?'light':'dark'};
 const auto=o=>K.every(([k])=>o[k])?'Approved':'Incomplete';
 async function api(b){
   const body=!b?{action:'list'}:b.action==='delete'?{action:'delete',id:b.row}:b.action==='import'?b:{action:'save',data:{...b.data,id:b.action==='update'?b.row:null}};
-  const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,pw:tok})});
+  const r=await fetch('/.netlify/functions/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error('Backend tidak berjalan (deploy harus lewat GitHub/CLI, bukan drag-drop). Respon server: '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,150))}
   if(j.error)throw new Error(j.error);return j}
 async function load(){
   try{$('st').textContent='Memuat dari Google Sheet…';const j=await api();rows=j.rows;
-    rows.sort((a,b)=>b.row-a.row);$('st').textContent='● Terhubung ke Google Sheet · '+rows.length+' record · '+new Date().toLocaleTimeString('id-ID');$('ld').hidden=true;render()}
-  catch(e){if(/Password/.test(e.message)){localStorage.removeItem('mdt_tok');$('ld').hidden=false;$('le').textContent=tok?'Password salah':'';}else{let m=e.message;if(/Failed to fetch/.test(m))m='Tidak bisa terhubung ke server';$('st').textContent='Gagal: '+m;$('le').textContent='Gagal: '+m}}}
-$('lg').onclick=()=>{tok=$('pw').value;localStorage.setItem('mdt_tok',tok);load()};
-$('pw').onkeydown=e=>{if(e.key==='Enter')$('lg').click()};$('rf').onclick=load;
+    rows.sort((a,b)=>b.row-a.row);$('st').textContent='● Terhubung ke Google Sheet · '+rows.length+' record · '+new Date().toLocaleTimeString('id-ID');render()}
+  catch(e){let m=e.message;if(/Failed to fetch/.test(m))m='Tidak bisa terhubung ke server';$('st').textContent='Gagal: '+m}}
+$('rf').onclick=load;
 function filt(){const q=$('q').value.toLowerCase();return rows.filter(r=>(!$('fs').value||r.s===$('fs').value)&&(!$('fc').value||r.c===$('fc').value)&&(!$('ft').value||r.t===$('ft').value)&&(!q||[r.n,r.i,r.no,r.c].join(' ').toLowerCase().includes(q)))}
 function render(){
  const cs=[...new Set(rows.map(r=>r.c).filter(Boolean))].sort(),v=$('fc').value;$('fc').innerHTML='<option value="">Semua checker</option>'+cs.map(x=>`<option>${esc(x)}</option>`).join('');$('fc').value=v;$('cl').innerHTML=cs.map(x=>`<option value="${esc(x)}">`).join('');
@@ -109,6 +106,5 @@ $('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;const R=parseC
 $('ex').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['Tanggal','ID MDT','Tipe','Deputy',...K.map(x=>x[1]),'Status','Checker','Notes'];
  const csv=[h.map(q).join(',')].concat(filt().map(r=>[r.d,r.i,r.t,r.n,...K.map(([k])=>r[k]?'TRUE':'FALSE'),r.s,r.c,r.no].map(q).join(','))).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mdt-audit.csv';a.click()};
-if(false){}
-else{tok?load():($('ld').hidden=false);setInterval(()=>{if(!busy&&!$('dg').open&&!$('ld').hidden===false)return;if(!busy&&!$('dg').open&&tok)load()},60000)}
+load();setInterval(()=>{if(!busy&&!$('dg').open)load()},60000);
 </script></body></html>
